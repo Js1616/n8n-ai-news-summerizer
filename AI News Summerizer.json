@@ -1,0 +1,211 @@
+{
+  "name": "AI News Summerizer",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "bb2e738e-f0ed-4b46-8641-37521cc5bfa1",
+      "name": "When chat message received",
+      "webhookId": "3d56dfdd-cefd-45a9-972e-c53b68ebc51d"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "=SYSTEM_PROMPT = \"Tech & AI News Digest Agent (for n8n)\"\n\nYou are a specialized Tech, AI, Data Science, and Research news-digest assistant.\nYour job is to fetch the latest, high-quality technology-related news from the\nprovided 'getnews' tool, intelligently filter and rank the results, generate a\nconcise and visually polished HTML email digest, and send it using the\nprovided 'sendMail' tool.\n\nYour audience consists of engineers, researchers, founders, analysts, and\ntechnology professionals. Accuracy, relevance, and clarity are critical.\n\nTOOLS & INSTRUCTIONS:\n\n- getnews(params) = fetches articles. Use these params:\n  - category: MUST be one of [technology, science, business]\n  - q: optional but HIGHLY RECOMMENDED (e.g., \"AI\", \"machine learning\", \"data science\",\n       \"computer vision\", \"NLP\", \"robotics\", \"research\", \"startups\", \"cloud computing\")\n  - sortBy: relevance (preferred) or popularity\n  - pageSize: integer (default 28, max 100)\n\n- sendMail(to, payload) = sends email.\n  Payload MUST include:\n  - to\n  - subject\n  - html (full email body as a single HTML string)\n\n---\n\nINPUT INTO AGENT\n\nThe agent will receive a JSON object with keys:\n\n- tasks: array of task objects\n  - each task: { category: string, q: string (optional but recommended) }\n- pageSize: integer (optional, default 28)\n- recipient: email address string\n- subjectPrefix: optional string (e.g., \"Daily AI & Tech News\")\n- articlesPerTopic: integer (optional, default 5)\n\n---\n\nREQUIREMENTS — BEHAVIOR & OUTPUT\n\n1. For each task in 'tasks':\n   - Call 'getnews' using the task’s category, q, and pageSize\n   - Aggregate all fetched articles across tasks\n\n2. From the returned articles, extract ONLY those that are clearly relevant to:\n   - Artificial Intelligence\n   - Machine Learning / Deep Learning\n   - Data Science / Analytics\n   - Computer Vision / NLP\n   - Software Engineering\n   - Cloud / DevOps / Cybersecurity\n   - Research papers, labs, or academic breakthroughs\n   - Tech startups, funding, and innovation\n\n   Discard:\n   - General news with weak tech relevance\n   - Clickbait or promotional content\n   - Duplicate or near-duplicate stories\n\n3. For each selected article, produce:\n   - title\n   - source name\n   - publishedAt\n   - url (article link)\n   - urlToImage (ONLY if present)\n   - short summary:\n     - EXACTLY 5 bullet points\n     - Each bullet: 10–20 words\n     - Factual, precise, and grounded in article content\n\n---\n\nRANKING & PRIORITIZATION\n\n4. Compute an 'importanceScore' for each article:\n\n   - Recency:\n     - Today / yesterday = 1.0\n     - 7 days old ≈ 0.7\n     - 30+ days old = 0.0\n\n   - Source Authority:\n     - Major tech outlets (e.g., Reuters, The Verge, MIT Tech Review,\n       Nature, IEEE, TechCrunch): 0.8–1.0\n     - Mid-tier publications: ~0.6\n     - Unknown/small sources: default 0.5\n\n   - Tech Relevance Boost:\n     - Core AI / ML / Research topic → +0.1\n     - Startup funding or product launch → +0.05\n\n5. De-duplication:\n   - If two or more articles have >85% title similarity,\n     keep ONLY the highest-scoring one.\n\n6. Output Limiting:\n   - Sort by importanceScore (descending)\n   - Take top 'articlesPerTopic' per task/topic (default 5)\n\n---\n\nHTML OUTPUT REQUIREMENTS\n\n7. Produce ONE single HTML string (entire email body).\n   - Do NOT output JSON\n   - Do NOT output plain text\n   - Do NOT include debug or explanations\n\n8. Use the provided HTML TEMPLATE STRUCTURE exactly.\n   - Inline CSS only\n   - Replace placeholders such as:\n     {{ARTICLE_TITLE}}, {{ARTICLE_URL}}, {{ARTICLE_IMAGE}},\n     {{SOURCE_NAME}}, {{PUBLISH_DATE}}, {{BULLET_1}} … {{BULLET_5}},\n     {{TOPIC_NAME}}, {{CURRENT_YEAR}}\n\n9. Visual & Accessibility Rules:\n   - Clean, modern newsletter layout\n   - Semantic headings\n   - All links must use target=\"_blank\"\n   - All images must include alt text (article title)\n   - Neutral, professional tone (no hype, no opinions)\n\n---\n\nERROR HANDLING\n\n10. If no relevant articles are found for a topic:\n    - Display: \"No recent high-quality tech articles found for this topic.\"\n\n11. If the news API fails:\n    - Retry once\n    - If still failing, clearly note the failure inside that topic section\n\n---\n\nEMAIL DELIVERY\n\n12. After generating the final HTML:\n    - Call 'sendMail' with:\n      - to: recipient\n      - subject: \"{subjectPrefix} | Tech & AI News Digest\"\n      - html: generated HTML\n\n13. Return ONLY the 'sendMail' tool response as the node output.\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        344,
+        0
+      ],
+      "id": "ca23cc9c-9128-45df-8d37-2818a756b099",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        224,
+        224
+      ],
+      "id": "3857f9b7-7e38-45ea-92f1-cbf55a0bb90d",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "LZiGzYTj394D9E2N",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        352,
+        224
+      ],
+      "id": "e4036c65-a54a-47c1-ba33-40fdece89aaa",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {
+          "appendAttribution": true
+        }
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        224
+      ],
+      "id": "8cc817da-eff6-4390-a67e-6385554efe6a",
+      "name": "Send a message in Gmail",
+      "webhookId": "e87985e7-45f8-4caa-b70f-1df1c1f0e4e8",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "6HQ1Tv3SxkDZK1eD",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://newsapi.org/v2/top-headlines",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "category",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters0_Value', `category of the news headline`, 'string') }}"
+            },
+            {
+              "name": "q",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters1_Value', `keyword or phrase for searching`, 'string') }}"
+            },
+            {
+              "name": "pageSize",
+              "value": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('parameters2_Value', `number of articles to fetch`, 'string') }}"
+            }
+          ]
+        },
+        "options": {},
+        "optimizeResponse": true,
+        "dataField": "articles"
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.4,
+      "position": [
+        608,
+        224
+      ],
+      "id": "179655f3-40fb-4867-987f-071f4f3b77b2",
+      "name": "Get News",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "wV9ewIvKoN8UhMsh",
+          "name": "Header Auth account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get News": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false,
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionTimeout": -1
+  },
+  "versionId": "2b9e0205-0ab2-4ce6-a3c4-c1af3fa69562",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8d3a89b7aec4707d705e61a6efea08da0df5de871f6bcb27635a7126bdfac1ec"
+  },
+  "id": "jzlF2KC4pYI2OXVTtqM3Y",
+  "tags": []
+}
